@@ -5,6 +5,10 @@ logs/
 # Node
 node_modules/
 
+# Rust
+/rust/target/
+/rust/Cargo.lock
+
 # OS
 .DS_Store
 Thumbs.db
