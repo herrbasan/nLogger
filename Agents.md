@@ -4,6 +4,9 @@ Zero-dependency structured logger shipped in two implementations that write the
 same on-disk format, so Node services and Rust services land in one log
 directory and one log viewer (nPM's `logReader.js`).
 
+Part of **The Machine** — the personal lab that precedes the open-source
+**n000b.org** platform.
+
 | Path | What it is |
 |---|---|
 | `src/logger.js` | Node ESM module — the reference implementation |
@@ -127,6 +130,16 @@ key-order/values, checks the human session lines, the rotation ring and the
 truncation marker, and — when `D:\DEV\nPM\src\logReader.js` exists — asserts the
 nPM reader parses the Rust output. All three commands must be green before
 committing; `rust/` and `test/` need `git add` before the first commit.
+
+## References
+
+- **Canonical convention** — `documentation/The Project/infra_nlogger.md` in MCP
+  storage defines the ecosystem-wide logging standard this repo implements
+  (§6 covers configuration, stdout echo and file layout; the Rust crate and nMedia
+  both point here).
+- **Design plan (archived)** —
+  `documentation/Workshop/archive/plan_rust-service-transport-and-nhttp.md`
+  records the transport/logging decisions that produced `rust/`.
 
 ## Known divergences (deliberate, do not "fix" blind)
 

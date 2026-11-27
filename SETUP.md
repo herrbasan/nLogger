@@ -1,25 +1,11 @@
-# Logger Module Setup Guide
+# nLogger Setup Guide
 
 ## Quick Start
 
-### 1. Create the Logger Repository
+### 1. The Logger Repository
 
-Create a new GitHub repo (e.g., `yourusername/logger`), then:
-
-```bash
-# Clone this template
-cd logger-module-plan
-
-# Initialize git repo
-git init
-git add .
-git commit -m "Initial logger implementation"
-
-# Push to GitHub
-git remote add origin https://github.com/YOUR_USERNAME/logger.git
-git branch -M main
-git push -u origin main
-```
+The logger is already published at `https://github.com/herrbasan/nLogger` — no
+bootstrap step. Skip to step 2 and add it as a submodule.
 
 ### 2. Add to Your Projects
 
@@ -27,7 +13,7 @@ git push -u origin main
 
 ```bash
 # Add as submodule
-git submodule add https://github.com/YOUR_USERNAME/logger.git vendor/logger
+git submodule add https://github.com/herrbasan/nLogger.git vendor/logger
 git submodule update --init --recursive
 
 # Create wrapper
@@ -91,9 +77,12 @@ Each project can customize via environment variables:
 
 ```bash
 # .env file
-LOG_RETENTION_DAYS=7       # Keep session logs for 7 days
-DEBUG=true                 # Enable debug logging
+LOG_LEVEL=info             # debug|info|warn|error (default: info)
+LOG_RETENTION_DAYS=7       # Keep session logs for 7 days (default: 1)
 ```
+
+There is no `DEBUG` or `NODE_ENV` switch — `LOG_LEVEL` is the only verbosity
+control.
 
 Or by passing options to `createLogger()`:
 
@@ -123,6 +112,19 @@ git clone --recursive https://github.com/YOUR_USERNAME/my-project.git
 # Or if already cloned:
 git submodule update --init --recursive
 ```
+
+## Rust Consumers
+
+Rust services do not use a submodule — they depend on the crate published in
+`rust/` of this repo:
+
+```toml
+nlogger = { git = "https://github.com/herrbasan/nLogger", tag = "v0.1.0" }
+```
+
+Same on-disk format, so Node and Rust services share one `logs/` directory. See
+[`README.md`](README.md) for the local `[patch]` workflow and [`Agents.md`](Agents.md)
+for the crate's full contract.
 
 ## Troubleshooting
 

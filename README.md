@@ -1,14 +1,21 @@
-# Logger Module
+# nLogger
 
-Zero-dependency logging utility for Node.js projects.
+Zero-dependency structured logger, shipped twice with the same on-disk format:
 
-## Usage as Git Submodule
+- **Node** — `src/logger.js`, an ESM module consumed as a git submodule.
+- **Rust** — `rust/`, the `nlogger` crate (`v0.1.0`), consumed from a git tag.
+
+Both write one `logs/` directory, so Node and Rust services land in the same
+rolling JSONL log and the same log viewer. Part of **The Machine**, the personal
+lab that precedes the open-source **n000b.org** platform.
+
+## Node — usage as Git Submodule
 
 ### 1. Add to your project
 
 ```bash
 # In your project root
-git submodule add https://github.com/YOUR_USERNAME/logger.git vendor/logger
+git submodule add https://github.com/herrbasan/nLogger.git vendor/logger
 git submodule update --init --recursive
 ```
 
@@ -61,16 +68,6 @@ your-project/
 └── logs/                  # Log output directory
 ```
 
-## Configuration
-
-Environment variables:
-
-```bash
-LOG_RETENTION_DAYS=7    # Days to keep old logs (default: 1)
-DEBUG=true              # Enable debug logging
-NODE_ENV=development    # Also enables debug logging
-```
-
 ## Log Format
 
 ### Session Logs
@@ -105,10 +102,13 @@ cat logs/main-0.log | jq 'select(.session == "gw-1ixp0h")'
 ### Environment Variables
 
 ```bash
-LOG_RETENTION_DAYS=7    # Days to keep session logs (default: 1)
-DEBUG=true              # Enable debug logging
-NODE_ENV=development    # Also enables debug logging
+LOG_LEVEL=info          # debug|info|warn|error (default: info)
+LOG_RETENTION_DAYS=7    # Days to keep session logs (default: 1; 0 disables pruning)
 ```
+
+These two are the only variables the code reads. There is no `DEBUG` or
+`NODE_ENV` switch — set `LOG_LEVEL=debug` for verbose output. Invalid values fall
+back to the defaults in Node; the Rust crate fails loudly instead.
 
 ### Constructor Options
 
@@ -140,3 +140,64 @@ logs/
 
 - **Session files**: Auto-deleted after `LOG_RETENTION_DAYS`
 - **Main logs**: Rolling by size, oldest pruned when exceeding `maxMainLogFiles`
+
+## Rust Crate (`rust/`, `v0.1.0`)
+
+The Rust crate is the second implementation of the same format — identical JSONL
+key order, same rolling ring, same sanitization. It has **zero dependencies by
+default**; `serde_json` is optional and exists only for the `*_json` helpers and
+`Meta::from_serde`.
+
+```rust
+use nlogger::{Config, Level, Logger, Meta};
+
+let log = Logger::new(
+    Config::new("ndb", "D:/DEV/nDB/logs")
+        .with_level(Level::Info)
+        .with_retention_days(1)
+        .with_env_overrides()?,   // LOG_LEVEL / LOG_RETENTION_DAYS win if set
+)?;
+log.info_meta("Http", "request", Meta::new().field("status", 200u16));
+```
+
+### Consuming the crate
+
+Pin a tag, never a branch:
+
+```toml
+[dependencies]
+nlogger = { git = "https://github.com/herrbasan/nLogger", tag = "v0.1.0" }
+# with the optional helpers:
+# nlogger = { git = "https://github.com/herrbasan/nLogger", tag = "v0.1.0", features = ["serde_json"] }
+```
+
+Cargo resolves the package named `nlogger` inside the repo even though the crate
+lives in `rust/`.
+
+### Local `[patch]` workflow
+
+To iterate against a local checkout without changing the manifest's pin, add a
+git-ignored `.cargo/config.toml` in the **consuming** workspace:
+
+```toml
+[patch."https://github.com/herrbasan/nLogger"]
+nlogger = { path = "D:/DEV/nLogger/rust" }
+```
+
+Never commit the patch file — a stale path patch silently ignores the tag. Bump
+and remove the `[patch]` together, or neither.
+
+### Tests
+
+```powershell
+cargo test --manifest-path D:\DEV\nLogger\rust\Cargo.toml
+cargo test --manifest-path D:\DEV\nLogger\rust\Cargo.toml --features serde_json
+node D:\DEV\nLogger\test\parity.mjs
+```
+
+`test/parity.mjs` runs both implementations into temp dirs and compares JSONL
+key order, values, session lines, rotation and truncation. All three commands
+must be green before committing.
+
+Full crate behaviour, divergences and the design rationale:
+[`Agents.md`](Agents.md).

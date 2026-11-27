@@ -1,37 +1,27 @@
-# Logger Module - Quick Start
+# nLogger - Quick Start
 
-Complete setup for using the logger as a Git submodule.
+Setup for using the Node logger as a Git submodule, plus the Rust crate pin.
 
-## File Structure in This Plan
+## Repository Layout
 
 ```
-logger-module-plan/
+nLogger/
 ├── README.md              # Usage documentation
-├── SETUP.md              # Detailed setup guide
-├── QUICKSTART.md         # This file
-├── setup-submodule.sh    # Automated setup script
-└── src/
-    └── logger.js         # The actual logger implementation
+├── SETUP.md               # Detailed setup guide
+├── QUICKSTART.md          # This file
+├── Agents.md              # LLM briefing: format contract, Rust crate
+├── setup-submodule.sh     # Automated setup script
+├── src/
+│   └── logger.js          # Node implementation (reference)
+├── rust/                  # `nlogger` crate v0.1.0 (Rust consumers)
+└── test/
+    └── parity.mjs         # JS ↔ Rust ↔ nPM-reader parity check
 ```
 
-## Step 1: Create the Logger Repo
+## Step 1: Get the Logger Repo
 
-```bash
-# Create new directory for the logger repo
-mkdir ~/projects/logger
-cd ~/projects/logger
-
-# Copy files from this plan
-cp -r /path/to/logger-module-plan/src .
-cp /path/to/logger-module-plan/README.md .
-
-# Initialize and push
-git init
-git add .
-git commit -m "Initial logger implementation"
-git remote add origin https://github.com/YOUR_USERNAME/logger.git
-git push -u origin main
-```
+The logger is published at `https://github.com/herrbasan/nLogger`. Clone it, or
+skip straight to Step 2 — `git submodule add` fetches it for you.
 
 ## Step 2: Add to LLM Gateway
 
@@ -39,7 +29,7 @@ git push -u origin main
 cd /d/DEV/LLM\ Gateway
 
 # Add submodule
-git submodule add https://github.com/YOUR_USERNAME/logger.git vendor/logger
+git submodule add https://github.com/herrbasan/nLogger.git vendor/logger
 
 # Create wrapper (replaces existing src/utils/logger.js)
 cat > src/utils/logger.js << 'EOF'
@@ -63,7 +53,7 @@ git commit -m "Add logger as submodule"
 cd /d/DEV/mcp_server
 
 # Add submodule
-git submodule add https://github.com/YOUR_USERNAME/logger.git vendor/logger
+git submodule add https://github.com/herrbasan/nLogger.git vendor/logger
 
 # Create wrapper
 cat > src/utils/logger.js << 'EOF'
@@ -163,10 +153,23 @@ logger.info('Msg', {}, 'Type');
 ## Environment Variables (Same as Before)
 
 ```bash
-LOG_RETENTION_DAYS=7    # Days to keep logs
-DEBUG=true              # Enable debug logging
-NODE_ENV=development    # Also enables debug
+LOG_LEVEL=info          # debug|info|warn|error (default: info)
+LOG_RETENTION_DAYS=7    # Days to keep logs (default: 1; 0 disables)
 ```
+
+These are the only two variables the code reads — there is no `DEBUG` or
+`NODE_ENV` switch.
+
+## Rust Consumers
+
+Rust services consume the crate from the repo instead of a submodule:
+
+```toml
+nlogger = { git = "https://github.com/herrbasan/nLogger", tag = "v0.1.0" }
+```
+
+The crate lives in `rust/`; parity tests and the local `[patch]` workflow are in
+[`README.md`](README.md) and [`Agents.md`](Agents.md).
 
 ## Cloning Projects with Submodules
 
